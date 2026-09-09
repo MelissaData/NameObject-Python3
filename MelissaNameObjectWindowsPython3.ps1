@@ -1,5 +1,43 @@
-# Name:    MelissaNameObjectWindowsPython3
-# Purpose: Use the Melissa Updater to make the MelissaNameObjectWindowsPython3 code usable
+<#
+.SYNOPSIS
+    Downloads the required components and then runs MelissaNameObjectWindowsPython3
+
+.DESCRIPTION
+    This script uses the Melissa Updater to fetch the data file(s), DLL(s), and the Python wrapper,
+    verifies the DLL(s) downloaded, then runs the Python script against the supplied name.
+
+    Overall flow:
+      1. Read parameters / prompt for the license and data path.
+      2. Download data file(s), DLL(s), and wrapper via the Melissa Updater.
+      3. Confirm the DLL(s) are present.
+      4. Run the script (single test name or interactive).
+
+.PARAMETER name
+    Full name to parse.
+
+.PARAMETER dataPath
+    Path to an existing data files directory. If omitted, the script prompts for
+    a path; pressing Enter at that prompt skips it and downloads the data files
+    into the project's Data folder via the Melissa Updater. A path that does not
+    exist aborts the script.
+
+.PARAMETER license
+    License string. Resolved in this order:
+      1. This parameter.
+      2. An interactive prompt, if the parameter was not supplied.
+      3. The MD_LICENSE environment variable, if the prompt was left blank.
+    Note that the environment variable is the last resort, not the first: running
+    without -license always prompts, even when MD_LICENSE is set.
+
+.PARAMETER quiet
+    Suppresses the Melissa Updater console output during downloads.
+
+.EXAMPLE
+    .\MelissaNameObjectWindowsPython3.ps1 -license "your-license"
+
+.EXAMPLE
+    .\MelissaNameObjectWindowsPython3.ps1 -name "Ray Melissa" -license "your-license"
+#>
 
 
 ######################### Parameters ##########################
@@ -8,6 +46,7 @@ param($name ='""', $dataPath = '', $license = '', [switch]$quiet = $false )
 
 ######################### Classes ##########################
 
+# Describes a single file to request from the Melissa Updater
 class FileConfig {
   [string] $FileName;
   [string] $ReleaseVersion;
@@ -19,6 +58,7 @@ class FileConfig {
 
 ######################### Config ###########################
 
+# Product release the updater pulls files for
 $RELEASE_VERSION = '2026.08'
 $ProductName = "DQ_NAME_DATA"
 
@@ -41,6 +81,7 @@ elseif (!(Test-Path $DataPath) -and ($DataPath -ne "$ProjectPath\Data")) {
   exit
 }
 
+# Binary/DLL(s) needed to run the example
 $DLLs = @(
   [FileConfig]@{
     FileName       = "mdName.dll";
@@ -52,6 +93,7 @@ $DLLs = @(
   }
 )
 
+# Python wrapper source that exposes the DLL to the script
 $Wrapper          = [FileConfig]@{
   FileName        = "mdName_pythoncode.py";
   ReleaseVersion  = $RELEASE_VERSION;
@@ -63,6 +105,7 @@ $Wrapper          = [FileConfig]@{
 
 ######################## Functions #########################
 
+# Download the product data file(s) into $DataPath via the Melissa Updater.
 function DownloadDataFiles([string] $license) {
   $DataProg = 0
   Write-Host "=========================== MELISSA UPDATER ==========================="
@@ -77,6 +120,7 @@ function DownloadDataFiles([string] $license) {
 
 }
 
+# Download each DLL in $DLLs into the project folder (with a progress bar).
 function DownloadDLLs() {
   Write-Host "MELISSA UPDATER IS DOWNLOADING DLL(S)..."
   $DLLProg = 0
@@ -104,6 +148,7 @@ function DownloadDLLs() {
   }
 }
 
+# Download the Python wrapper source into the project folder.
 function DownloadWrapper() {
   Write-Host "MELISSA UPDATER IS DOWNLOADING WRAPPER(S)..."
 
@@ -126,6 +171,7 @@ function DownloadWrapper() {
   Write-Host "Melissa Updater finished downloading " $Wrapper.FileName "!"
 }
 
+# Verify the expected DLL(s) landed in the project folder
 function CheckDLLs() {
   Write-Host "`nDouble checking dll(s) were downloaded...`n"
   $FileMissing = $false 
@@ -200,6 +246,8 @@ Write-Host "All file(s) have been downloaded/updated! "
 
 # Start
 # Run project
+# No name supplied -> run interactively; otherwise pass the name in.
+# Push-Location switches into the project folder first so the script and wrapper resolve.
 if ([string]::IsNullOrEmpty($name)) {
   Push-Location MelissaNameObjectWindowsPython3
   python3 MelissaNameObjectWindowsPython3.py --license $License  --dataPath $DataPath
