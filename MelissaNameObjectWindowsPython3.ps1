@@ -59,7 +59,7 @@ class FileConfig {
 ######################### Config ###########################
 
 # Product release the updater pulls files for
-$RELEASE_VERSION = '2026.09'
+$RELEASE_VERSION = '2026.10'
 $ProductName = "DQ_NAME_DATA"
 
 # Uses the location of the .ps1 file 
